@@ -43,7 +43,7 @@ jobs:
           echo "::notice title=Результат::$(tail -5 out.txt | tr '\n' ' ')"
 
       - name: Состояние на сервере
-        if: always()
+        if: always() && env.HOST != ''
         run: |
           SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@$HOST"
           status=$($SSH "docker ps -a --filter name=bot-demo --format '{{.Status}}'" 2>&1 || true)

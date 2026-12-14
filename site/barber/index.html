@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Острая грань — барбершоп</title>
+<style>
+  :root { --bg:#0e0d0c; --panel:#171513; --line:#2a2622; --text:#efe9e1; --muted:#9c948a; --gold:#c9a36a; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 24px; }
+  h1,h2,h3 { font-family:Georgia,"Times New Roman",serif; font-weight:400; margin:0; letter-spacing:.01em; line-height:1.1; }
+  h2 { font-size:clamp(32px,4.5vw,50px); margin-bottom:14px; }
+  .eyebrow { text-transform:uppercase; letter-spacing:.3em; font-size:12px; color:var(--gold); }
+  .btn { display:inline-block; border:1px solid var(--gold); color:var(--bg); background:var(--gold); padding:16px 32px; text-decoration:none; text-transform:uppercase; letter-spacing:.15em; font-size:14px; font-weight:700; }
+  .btn.o { background:transparent; color:var(--gold); }
+  .btn:hover { filter:brightness(1.1); }
+  header .wrap { display:flex; justify-content:space-between; align-items:center; height:80px; }
+  .logo { font-family:Georgia,serif; font-size:24px; color:var(--text); text-decoration:none; }
+  .logo span { color:var(--gold); }
+  nav a { color:var(--muted); text-decoration:none; margin-left:28px; text-transform:uppercase; font-size:13px; letter-spacing:.15em; }
+  .hero { min-height:78vh; display:grid; align-items:center; position:relative; overflow:hidden; border-bottom:1px solid var(--line); }
+  .hero::before { content:"✂"; position:absolute; right:-40px; top:50%; transform:translateY(-50%) rotate(-30deg); font-size:min(60vw,620px); color:#1a1714; line-height:1; }
+  .hero .wrap { position:relative; }
+  .hero h1 { font-size:clamp(48px,8vw,104px); margin:22px 0; }
+  .hero h1 em { color:var(--gold); }
+  .hero p { color:var(--muted); font-size:20px; max-width:520px; margin-bottom:36px; }
+  .hero .btns { display:flex; gap:14px; flex-wrap:wrap; }
+  section { padding:96px 0; border-bottom:1px solid var(--line); }
+  .menu { display:grid; grid-template-columns:1fr 1fr; gap:10px 64px; margin-top:44px; }
+  .item { display:flex; align-items:baseline; gap:12px; padding:16px 0; border-bottom:1px dashed var(--line); }
+  .item h3 { font-size:22px; }
+  .item small { display:block; color:var(--muted); font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif; font-size:14px; margin-top:4px; }
+  .item .dots { flex:1; }
+  .item b { color:var(--gold); font-weight:600; white-space:nowrap; }
+  .team { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:44px; }
+  .m { background:var(--panel); border:1px solid var(--line); padding:28px; }
+  .m .ph { aspect-ratio:1; background:radial-gradient(circle at 50% 38%, #3a332c 0 22%, transparent 23%), radial-gradient(ellipse at 50% 100%, #3a332c 0 45%, transparent 46%), #201d1a; margin-bottom:20px; }
+  .m h3 { font-size:24px; }
+  .m p { margin:6px 0 0; color:var(--muted); font-size:15px; }
+  .m .lvl { color:var(--gold); font-size:13px; text-transform:uppercase; letter-spacing:.15em; }
+  .book { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center; }
+  .tg { background:var(--panel); border:1px solid var(--line); padding:34px; }
+  .tg .bub { background:#211e1a; padding:12px 16px; margin:10px 0; max-width:85%; font-size:15px; }
+  .tg .bub.me { margin-left:auto; background:var(--gold); color:var(--bg); }
+  .tg .keys { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+  .tg .keys span { border:1px solid var(--line); text-align:center; padding:8px; font-size:14px; }
+  .tg .keys span.on { border-color:var(--gold); color:var(--gold); }
+  .info { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+  .info div { border-top:1px solid var(--gold); padding-top:16px; }
+  .info b { display:block; font-family:Georgia,serif; font-weight:400; font-size:22px; margin-bottom:6px; }
+  .info span { color:var(--muted); }
+  footer { padding:34px 0; color:var(--muted); font-size:14px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  @media (max-width:860px) {
+    nav { display:none; }
+    .menu, .book, .team, .info { grid-template-columns:1fr; }
+    section { padding:64px 0; }
+    .hero { min-height:auto; padding:60px 0; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#">Острая <span>грань</span></a>
+  <nav><a href="#prices">Услуги</a><a href="#team">Мастера</a><a href="#book">Запись</a></nav></div></header>
+
+<div class="hero"><div class="wrap">
+  <div class="eyebrow">Барбершоп · Пресня</div>
+  <h1>Стрижка,<br>после которой <em>хочется</em><br>в зеркало</h1>
+  <p>Мужские стрижки, бритьё опасной бритвой и оформление бороды. Запись в Telegram за 20 секунд.</p>
+  <div class="btns"><a class="btn" href="#book">Записаться</a><a class="btn o" href="#prices">Цены</a></div>
+</div></div>
+
+<section id="prices"><div class="wrap">
+  <div class="eyebrow">Прайс</div><h2>Услуги</h2>
+  <div class="menu">
+    <div class="item"><div><h3>Мужская стрижка</h3><small>Мытьё, стрижка, укладка · 60 мин</small></div><span class="dots"></span><b>1 800 ₽</b></div>
+    <div class="item"><div><h3>Стрижка + борода</h3><small>Комплекс со скидкой · 90 мин</small></div><span class="dots"></span><b>2 900 ₽</b></div>
+    <div class="item"><div><h3>Оформление бороды</h3><small>Контур, длина, уход · 40 мин</small></div><span class="dots"></span><b>1 300 ₽</b></div>
+    <div class="item"><div><h3>Королевское бритьё</h3><small>Горячие полотенца, опасная бритва · 45 мин</small></div><span class="dots"></span><b>1 600 ₽</b></div>
+    <div class="item"><div><h3>Детская стрижка</h3><small>До 12 лет · 40 мин</small></div><span class="dots"></span><b>1 200 ₽</b></div>
+    <div class="item"><div><h3>Камуфляж седины</h3><small>Голова или борода · 30 мин</small></div><span class="dots"></span><b>1 400 ₽</b></div>
+  </div>
+</div></section>
+
+<section id="team"><div class="wrap">
+  <div class="eyebrow">Команда</div><h2>Мастера</h2>
+  <div class="team">
+    <div class="m"><div class="ph"></div><div class="lvl">Топ-барбер</div><h3>Артём</h3><p>Классика и фейды. В профессии 9 лет.</p></div>
+    <div class="m"><div class="ph"></div><div class="lvl">Барбер</div><h3>Тимур</h3><p>Текстурные стрижки и бороды любой длины.</p></div>
+    <div class="m"><div class="ph"></div><div class="lvl">Барбер</div><h3>Глеб</h3><p>Королевское бритьё и уход за кожей.</p></div>
+  </div>
+</div></section>
+
+<section id="book"><div class="wrap book">
+  <div>
+    <div class="eyebrow">Онлайн-запись</div><h2>Запишитесь в Telegram за 20 секунд</h2>
+    <p style="color:var(--muted)">Выберите услугу, мастера и свободное время. Бот напомнит о визите за день и за 2 часа, а перенести запись можно одной кнопкой.</p>
+    <a class="btn" href="#book" style="margin-top:18px">Открыть бота</a>
+  </div>
+  <div class="tg">
+    <div class="bub">Выберите время на ср 16.12:</div>
+    <div class="keys"><span>11:00</span><span>12:30</span><span class="on">14:00</span><span>15:30</span><span>17:00</span><span>18:30</span></div>
+    <div class="bub me">14:00</div>
+    <div class="bub">Готово! Вы записаны: ср 16.12 14:00 — Стрижка + борода, мастер Артём. Напомним заранее ✂</div>
+  </div>
+</div></section>
+
+<section><div class="wrap info">
+  <div><b>Адрес</b><span>ул. Примерная, 1 · 3 минуты от метро</span></div>
+  <div><b>Часы работы</b><span>Ежедневно 10:00 — 22:00</span></div>
+  <div><b>Телефон</b><span>+7 900 000-00-00</span></div>
+</div></section>
+
+<footer><div class="wrap"><span>© Острая грань</span><span>Демо-сайт: барбершоп вымышленный</span></div></footer>
+</body>
+</html>

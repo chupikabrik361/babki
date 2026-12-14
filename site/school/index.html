@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talkie — английский онлайн с носителями</title>
+<style>
+  :root { --bg:#f5f6ff; --ink:#15173a; --muted:#5d6185; --p:#5b4bff; --p2:#4436e0; --pink:#ff7ab6; --mint:#3fd6a5; --card:#fff; --line:#e3e5f5; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+  .wrap { max-width:1140px; margin:0 auto; padding:0 24px; }
+  h1,h2,h3 { margin:0; letter-spacing:-.025em; line-height:1.08; }
+  h2 { font-size:clamp(30px,4vw,46px); margin-bottom:12px; text-align:center; }
+  .sub { color:var(--muted); text-align:center; max-width:600px; margin:0 auto; }
+  .btn { display:inline-block; background:var(--p); color:#fff; padding:16px 30px; border-radius:14px; font-weight:700; text-decoration:none; border:0; font-size:17px; cursor:pointer; box-shadow:0 10px 24px -10px var(--p); }
+  .btn:hover { background:var(--p2); }
+  header .wrap { height:72px; display:flex; align-items:center; justify-content:space-between; }
+  .logo { font-weight:900; font-size:24px; color:var(--p); text-decoration:none; }
+  .logo b { color:var(--pink); }
+  nav a { color:var(--muted); text-decoration:none; margin-left:26px; font-weight:500; }
+  .hero { padding:56px 0 90px; }
+  .hero .wrap { display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; }
+  .pill { display:inline-block; background:#fff; border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; font-weight:600; }
+  .pill i { font-style:normal; color:var(--mint); }
+  .hero h1 { font-size:clamp(42px,6vw,72px); margin:20px 0; font-weight:900; }
+  .hero h1 mark { background:linear-gradient(transparent 60%, #ffd6ea 60%); color:inherit; }
+  .hero p { color:var(--muted); font-size:20px; max-width:520px; }
+  .row { display:flex; gap:16px; align-items:center; margin-top:30px; flex-wrap:wrap; }
+  .rating { font-size:14px; color:var(--muted); }
+  .rating b { color:var(--ink); font-size:18px; }
+  .chat { background:#fff; border-radius:28px; padding:26px; box-shadow:0 40px 80px -40px rgba(91,75,255,.45); display:grid; gap:12px; position:relative; }
+  .msg { padding:12px 16px; border-radius:18px; max-width:82%; font-size:16px; }
+  .msg.t { background:#eef0ff; justify-self:start; border-bottom-left-radius:6px; }
+  .msg.s { background:var(--p); color:#fff; justify-self:end; border-bottom-right-radius:6px; }
+  .who { font-size:13px; color:var(--muted); }
+  .live { position:absolute; top:-14px; right:24px; background:var(--mint); color:#063; font-weight:800; font-size:13px; padding:6px 12px; border-radius:999px; }
+  section { padding:84px 0; }
+  .feat { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; margin-top:44px; }
+  .f { background:var(--card); border-radius:22px; padding:30px; border:1px solid var(--line); }
+  .f .ic { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:26px; margin-bottom:18px; }
+  .f h3 { font-size:21px; margin-bottom:8px; }
+  .f p { margin:0; color:var(--muted); }
+  .level { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:30px; }
+  .level button { border:1px solid var(--line); background:#fff; padding:12px 20px; border-radius:12px; font:inherit; font-weight:600; cursor:pointer; }
+  .level button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .plans { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; margin-top:34px; }
+  .plan { background:#fff; border:1px solid var(--line); border-radius:24px; padding:32px; display:flex; flex-direction:column; }
+  .plan.best { background:var(--ink); color:#fff; border-color:var(--ink); transform:translateY(-10px); }
+  .plan.best .m { color:#b9bce0; }
+  .plan h3 { font-size:22px; }
+  .plan .price { font-size:42px; font-weight:900; margin:18px 0 4px; }
+  .plan .m { color:var(--muted); font-size:15px; }
+  .plan ul { padding:0; list-style:none; margin:22px 0 28px; display:grid; gap:10px; flex:1; }
+  .plan li::before { content:"●"; color:var(--mint); margin-right:10px; font-size:12px; }
+  .plan .btn { text-align:center; }
+  .plan.best .btn { background:var(--pink); box-shadow:none; }
+  .trial { background:linear-gradient(120deg,var(--p),#8a5bff 60%,var(--pink)); color:#fff; border-radius:30px; padding:56px; text-align:center; }
+  .trial h2 { color:#fff; }
+  .trial p { opacity:.9; }
+  .trial form { display:flex; gap:12px; max-width:560px; margin:28px auto 0; flex-wrap:wrap; }
+  .trial input { flex:1 1 200px; font:inherit; padding:16px 18px; border-radius:14px; border:0; }
+  .trial .btn { background:var(--ink); box-shadow:none; flex:1 1 200px; }
+  footer { padding:32px 0; color:var(--muted); font-size:14px; }
+  footer .wrap { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  @media (max-width:900px) {
+    nav { display:none; }
+    .hero .wrap, .feat, .plans { grid-template-columns:1fr; }
+    .plan.best { transform:none; }
+    .trial { padding:36px 22px; }
+    section { padding:60px 0; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#">talkie<b>.</b></a>
+  <nav><a href="#how">Как учимся</a><a href="#plans">Цены</a><a href="#trial">Пробный урок</a></nav>
+  <a class="btn" href="#trial" style="padding:11px 20px;font-size:15px">Попробовать</a></div></header>
+
+<section class="hero" style="padding-top:40px">
+  <div class="wrap">
+    <div>
+      <span class="pill"><i>●</i> Набор в группы на январь открыт</span>
+      <h1>Заговорите на английском <mark>за 3 месяца</mark></h1>
+      <p>Живые уроки в мини-группах до 4 человек. Говорите 70% урока — а не слушаете преподавателя.</p>
+      <div class="row"><a class="btn" href="#trial">Бесплатный пробный урок</a>
+        <div class="rating"><b>4,9 ★</b><br>средняя оценка уроков</div></div>
+    </div>
+    <div class="chat">
+      <span class="live">● LIVE</span>
+      <div class="who">Урок 12 · Travel</div>
+      <div class="msg t">So, where would you go if you could travel anywhere?</div>
+      <div class="msg s">I'd go to Japan! I want to see Kyoto in autumn 🍁</div>
+      <div class="msg t">Great! "I'd love to see" sounds even more natural 😉</div>
+      <div class="msg s">I'd love to see Kyoto in autumn!</div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="background:#fff">
+  <div class="wrap">
+    <h2>Почему у нас получается</h2>
+    <p class="sub">Методика для взрослых, которые учили английский 10 лет и так и не заговорили.</p>
+    <div class="feat">
+      <div class="f"><div class="ic" style="background:#eef0ff">🗣</div><h3>Говорите с первого урока</h3><p>Разговорные клубы и ролевые ситуации вместо зубрёжки правил.</p></div>
+      <div class="f"><div class="ic" style="background:#ffe8f2">👩‍🏫</div><h3>Преподаватели с CELTA</h3><p>Каждый проходит 4 этапа отбора. Нравится не всем — меняем бесплатно.</p></div>
+      <div class="f"><div class="ic" style="background:#e2fbf3">📱</div><h3>5 минут в день</h3><p>Короткие задания в Telegram-боте закрепляют слова между уроками.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="plans">
+  <div class="wrap">
+    <h2>Цены</h2>
+    <p class="sub">Выберите формат — цена указана за месяц, 8 занятий по 60 минут.</p>
+    <div class="level" id="fmt"><button class="on" data-k="g">В мини-группе</button><button data-k="i">Индивидуально</button></div>
+    <div class="plans" id="plans-list"></div>
+  </div>
+</section>
+
+<section id="trial">
+  <div class="wrap">
+    <div class="trial">
+      <h2>Пробный урок — бесплатно</h2>
+      <p>Определим уровень, подберём группу и покажем, как проходят занятия.</p>
+      <form id="f"><input required placeholder="Имя"><input required type="tel" placeholder="Телефон"><button class="btn">Записаться</button></form>
+      <p id="ok" style="display:none;font-weight:800;font-size:20px;margin-top:20px">Готово! Менеджер напишет вам в течение часа 🎉</p>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap"><span>© talkie. онлайн-школа английского</span><span>Демо-сайт: школа вымышленная, заявки никуда не отправляются</span></div></footer>
+
+<script>
+  const plans = {
+    g: [["Start", 5900, ["8 уроков в группе", "Материалы и домашние задания", "Чат группы с преподавателем"]],
+        ["Speak", 7900, ["Всё из Start", "4 разговорных клуба", "Задания в Telegram-боте", "Проверка эссе"]],
+        ["Intensive", 11900, ["Всё из Speak", "12 уроков вместо 8", "Личный куратор", "Подготовка к IELTS"]]],
+    i: [["Start", 12000, ["8 уроков 1-на-1", "Индивидуальная программа", "Гибкое расписание"]],
+        ["Speak", 15600, ["Всё из Start", "Носитель языка 1 раз в неделю", "Задания в Telegram-боте"]],
+        ["Intensive", 22800, ["Всё из Speak", "12 уроков вместо 8", "Личный куратор", "Подготовка к IELTS"]]],
+  };
+  function render(k) {
+    document.getElementById("plans-list").innerHTML = plans[k].map((p, i) => `
+      <div class="plan ${i === 1 ? "best" : ""}"><h3>${p[0]}</h3>
+        <div class="price">${p[1].toLocaleString("ru-RU")} ₽</div><div class="m">в месяц</div>
+        <ul>${p[2].map(x => `<li>${x}</li>`).join("")}</ul><a class="btn" href="#trial">Начать с пробного</a></div>`).join("");
+  }
+  document.getElementById("fmt").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll("#fmt button").forEach(x => x.classList.toggle("on", x === b)); render(b.dataset.k); });
+  render("g");
+  document.getElementById("f").addEventListener("submit", e => { e.preventDefault(); e.target.style.display = "none"; document.getElementById("ok").style.display = "block"; });
+</script>
+</body>
+</html>

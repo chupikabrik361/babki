@@ -3,279 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ваниль и Корица — торты на заказ</title>
-<meta name="description" content="Демо-сайт кондитерской: торты и десерты на заказ с доставкой.">
+<title>Демо-проекты: сайты и боты для бизнеса</title>
 <style>
-  :root {
-    --cream: #fbf6ef; --paper: #ffffff; --ink: #2b1d14; --muted: #7a6a5e;
-    --accent: #c0573f; --accent-dark: #9e4230; --line: #eadfd2; --gold: #d9a441;
-    --radius: 18px;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-         color: var(--ink); background: var(--cream); }
-  a { color: inherit; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -.01em; margin: 0; }
-  h2 { font-size: clamp(28px, 4vw, 40px); margin-bottom: 12px; }
-  .lead { color: var(--muted); font-size: 19px; max-width: 620px; }
-  .btn { display: inline-block; padding: 15px 28px; border-radius: 999px; background: var(--accent); color: #fff;
-         text-decoration: none; font-weight: 600; border: 0; font-size: 17px; cursor: pointer; transition: background .2s, transform .2s; }
-  .btn:hover { background: var(--accent-dark); transform: translateY(-1px); }
-  .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
-  .btn.ghost:hover { background: var(--ink); color: #fff; }
-
-  header { position: sticky; top: 0; z-index: 10; background: rgba(251,246,239,.9); backdrop-filter: blur(10px);
-           border-bottom: 1px solid var(--line); }
-  .nav { display: flex; align-items: center; justify-content: space-between; height: 68px; }
-  .logo { font-family: Georgia, serif; font-size: 22px; font-weight: 700; text-decoration: none; }
-  .logo span { color: var(--accent); }
-  .nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; }
-  .nav ul a { text-decoration: none; color: var(--muted); font-weight: 500; }
-  .nav ul a:hover { color: var(--ink); }
-  .nav .btn { padding: 10px 20px; font-size: 15px; }
-
-  .hero { padding: 72px 0 88px; }
-  .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: center; }
-  .badge { display: inline-block; background: #fff; border: 1px solid var(--line); padding: 6px 14px; border-radius: 999px;
-           font-size: 14px; color: var(--muted); margin-bottom: 22px; }
-  .hero h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.05; margin-bottom: 20px; }
-  .hero h1 em { color: var(--accent); font-style: italic; }
-  .hero .actions { display: flex; gap: 14px; margin-top: 32px; flex-wrap: wrap; }
-  .facts { display: flex; gap: 36px; margin-top: 44px; }
-  .facts b { display: block; white-space: nowrap; font-family: Georgia, serif; font-size: 30px; }
-  .facts small { color: var(--muted); font-size: 14px; }
-  .cake { aspect-ratio: 1; border-radius: 50%; position: relative;
-          background: radial-gradient(circle at 50% 52%, #fff4ea 0 44%, #f3d3c1 45% 58%, #fbe7da 59% 100%);
-          box-shadow: 0 40px 80px -30px rgba(158,66,48,.45); display: grid; place-items: center; font-size: clamp(110px, 16vw, 180px); }
-  .cake::after { content: "Свежее\A сегодня"; white-space: pre; position: absolute; right: -8px; top: 18px; background: var(--ink);
-                 color: #fff; font-size: 14px; line-height: 1.2; padding: 14px 16px; border-radius: 50%; text-align: center;
-                 transform: rotate(10deg); font-weight: 600; }
-
-  section { padding: 84px 0; }
-  .alt { background: var(--paper); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 40px; }
-  .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
-  .alt .card { background: var(--cream); }
-  .card .ic { font-size: 34px; }
-  .card h3 { font-size: 22px; margin: 14px 0 8px; }
-  .card p { color: var(--muted); margin: 0; }
-
-  .tabs { display: flex; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
-  .tab { padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; font: inherit; font-size: 15px; }
-  .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 28px; }
-  .product { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
-  .product .pic { aspect-ratio: 4/3; display: grid; place-items: center; font-size: 84px; }
-  .product .body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
-  .product h3 { font-size: 21px; }
-  .product p { color: var(--muted); margin: 6px 0 18px; font-size: 15px; flex: 1; }
-  .product .row { display: flex; align-items: center; justify-content: space-between; }
-  .price { font-weight: 700; font-size: 20px; }
-  .add { border: 0; background: var(--cream); border: 1px solid var(--line); padding: 9px 16px; border-radius: 999px; font: inherit; font-size: 15px; cursor: pointer; font-weight: 600; }
-  .add:hover, .add.in { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 40px; }
-  .step { counter-increment: s; }
-  .step::before { content: counter(s); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-                  background: var(--accent); color: #fff; font-weight: 700; margin-bottom: 14px; }
-  .step h3 { font-size: 20px; margin-bottom: 6px; }
-  .step p { color: var(--muted); margin: 0; font-size: 15px; }
-
-  .order { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
-  form { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 32px; display: grid; gap: 14px; }
-  label { font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
-  input, select, textarea { font: inherit; padding: 13px 15px; border-radius: 12px; border: 1px solid var(--line); background: var(--cream); color: var(--ink); }
-  input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); border-color: transparent; }
-  .basket { font-size: 15px; background: var(--cream); border-radius: 12px; padding: 12px 15px; color: var(--muted); }
-  .ok { display: none; text-align: center; padding: 40px 10px; }
-  .ok b { font-family: Georgia, serif; font-size: 26px; display: block; margin: 10px 0; }
-
-  details { border-bottom: 1px solid var(--line); padding: 18px 0; }
-  summary { cursor: pointer; font-weight: 600; font-size: 18px; list-style: none; display: flex; justify-content: space-between; }
-  summary::after { content: "+"; color: var(--accent); font-size: 24px; line-height: 1; }
-  details[open] summary::after { content: "–"; }
-  details p { color: var(--muted); margin: 10px 0 0; }
-
-  footer { padding: 40px 0; color: var(--muted); font-size: 14px; }
-  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-
-  @media (max-width: 880px) {
-    .nav ul { display: none; }
-    .hero { padding: 40px 0 56px; }
-    .hero .wrap, .order { grid-template-columns: 1fr; gap: 36px; }
-    .cake { max-width: 320px; margin: 0 auto; width: 100%; }
-    .grid3, .products { grid-template-columns: 1fr 1fr; }
-    .steps { grid-template-columns: 1fr 1fr; }
-    section { padding: 60px 0; }
-  }
-  @media (max-width: 560px) {
-    .grid3, .products, .steps { grid-template-columns: 1fr; }
-    .facts { display: grid; grid-template-columns: repeat(3, auto); gap: 18px; }
-    .facts b { font-size: 24px; }
-    .facts small { font-size: 13px; line-height: 1.35; display: block; }
-    .hero .actions .btn { flex: 1 1 100%; text-align: center; }
-    .wrap { padding: 0 18px; }
-  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:#f4f4f2; color:#18181b; }
+  .wrap { max-width:1100px; margin:0 auto; padding:64px 24px; }
+  h1 { font-size:clamp(34px,5vw,54px); letter-spacing:-.03em; line-height:1.05; margin:0 0 14px; }
+  p.lead { color:#5f5f66; font-size:19px; max-width:640px; margin:0 0 44px; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:22px; }
+  a.card { display:block; text-decoration:none; color:inherit; background:#fff; border-radius:20px; overflow:hidden; border:1px solid #e4e4e0; transition:transform .2s, box-shadow .2s; }
+  a.card:hover { transform:translateY(-3px); box-shadow:0 24px 50px -28px rgba(0,0,0,.35); }
+  .thumb { height:190px; display:flex; align-items:flex-end; padding:22px; font-weight:800; font-size:26px; letter-spacing:-.02em; }
+  .meta { padding:20px 22px 24px; }
+  .meta b { display:block; font-size:19px; margin-bottom:4px; }
+  .meta span { color:#6b6b72; font-size:15px; }
+  @media (max-width:720px) { .grid { grid-template-columns:1fr; } .wrap { padding:40px 18px; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap nav">
-    <a class="logo" href="#">Ваниль <span>&amp;</span> Корица</a>
-    <ul>
-      <li><a href="#menu">Меню</a></li>
-      <li><a href="#how">Как заказать</a></li>
-      <li><a href="#delivery">Доставка</a></li>
-      <li><a href="#faq">Вопросы</a></li>
-    </ul>
-    <a class="btn" href="#order">Заказать торт</a>
+<div class="wrap">
+  <h1>Демо-проекты</h1>
+  <p class="lead">Примеры сайтов для разных ниш. Все компании вымышленные. Каждый сайт адаптирован под телефон и может принимать заявки в Telegram.</p>
+  <div class="grid">
+    <a class="card" href="cake/"><div class="thumb" style="background:linear-gradient(135deg,#fbe7da,#f2c9b5);color:#9e4230">Ваниль &amp; Корица</div>
+      <div class="meta"><b>Кондитерская</b><span>Меню с корзиной, форма заказа, доставка</span></div></a>
+    <a class="card" href="remont/"><div class="thumb" style="background:#111214;color:#ffc629">Прямой угол</div>
+      <div class="meta"><b>Ремонт квартир</b><span>Калькулятор стоимости, тарифы, вызов замерщика</span></div></a>
+    <a class="card" href="school/"><div class="thumb" style="background:linear-gradient(120deg,#5b4bff,#ff7ab6);color:#fff">talkie.</div>
+      <div class="meta"><b>Онлайн-школа</b><span>Тарифы с переключателем формата, запись на пробный урок</span></div></a>
+    <a class="card" href="barber/"><div class="thumb" style="background:#0e0d0c;color:#c9a36a;font-family:Georgia,serif;font-weight:400">Острая грань</div>
+      <div class="meta"><b>Барбершоп</b><span>Прайс, мастера, онлайн-запись через Telegram-бота</span></div></a>
   </div>
-</header>
-
-<section class="hero">
-  <div class="wrap">
-    <div>
-      <span class="badge">🍰 Домашняя кондитерская · с 2019 года</span>
-      <h1>Торты, которые <em>съедают</em> до последней крошки</h1>
-      <p class="lead">Печём на заказ из натуральных сливок, масла и бельгийского шоколада. Привезём к празднику точно ко времени или соберём к самовывозу.</p>
-      <div class="actions">
-        <a class="btn" href="#order">Заказать торт</a>
-        <a class="btn ghost" href="#menu">Смотреть меню</a>
-      </div>
-      <div class="facts">
-        <div><b>24 ч</b><small>минимальный срок заказа</small></div>
-        <div><b>от&nbsp;1&nbsp;кг</b><small>любой торт</small></div>
-        <div><b>0 ₽</b><small>доставка от&nbsp;3&nbsp;000&nbsp;₽</small></div>
-      </div>
-    </div>
-    <div class="cake" role="img" aria-label="Торт">🎂</div>
-  </div>
-</section>
-
-<section class="alt">
-  <div class="wrap">
-    <h2>Почему заказывают у нас</h2>
-    <p class="lead">Без маргарина, растительных сливок и красителей «на всякий случай».</p>
-    <div class="grid3">
-      <div class="card"><div class="ic">🧈</div><h3>Только натуральное</h3><p>Сливки 33%, сливочное масло 82,5%, фермерские яйца. Состав каждого торта — на сайте.</p></div>
-      <div class="card"><div class="ic">🎨</div><h3>Декор по вашей идее</h3><p>Пришлите картинку или опишите праздник: соберём дизайн и покажем эскиз до оплаты.</p></div>
-      <div class="card"><div class="ic">🚗</div><h3>Довезём целым</h3><p>Термокоробки и аккуратные водители. Если торт пострадает в дороге — испечём заново.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="menu">
-  <div class="wrap">
-    <h2>Меню</h2>
-    <p class="lead">Добавьте позиции в корзину — они появятся в форме заказа.</p>
-    <div class="tabs" role="tablist">
-      <button class="tab on" data-cat="all">Всё</button>
-      <button class="tab" data-cat="cake">Торты</button>
-      <button class="tab" data-cat="dessert">Десерты</button>
-      <button class="tab" data-cat="box">Наборы</button>
-    </div>
-    <div class="products" id="products"></div>
-  </div>
-</section>
-
-<section class="alt" id="how">
-  <div class="wrap">
-    <h2>Как заказать</h2>
-    <div class="steps">
-      <div class="step"><h3>Выберите</h3><p>Торт из меню или свой вариант: начинка, вес, декор.</p></div>
-      <div class="step"><h3>Оставьте заявку</h3><p>Через форму ниже или нашего Telegram-бота — за минуту.</p></div>
-      <div class="step"><h3>Согласуйте</h3><p>Кондитер перезвонит в течение 30 минут и подтвердит детали.</p></div>
-      <div class="step"><h3>Получите</h3><p>Привезём ко времени или соберём к самовывозу.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="order">
-  <div class="wrap order">
-    <div id="delivery">
-      <h2>Оформить заказ</h2>
-      <p class="lead">Заказы принимаем минимум за 24 часа. Свадебные и многоярусные торты — за 7 дней.</p>
-      <div class="grid3" style="grid-template-columns:1fr;gap:14px;margin-top:28px">
-        <div class="card"><h3 style="margin-top:0">🚗 Доставка</h3><p>300 ₽ по городу, бесплатно от 3 000 ₽. Интервал — 2 часа, ежедневно с 9 до 21.</p></div>
-        <div class="card"><h3 style="margin-top:0">🏃 Самовывоз</h3><p>ул. Примерная, 1. Ежедневно с 9:00 до 21:00.</p></div>
-      </div>
-    </div>
-    <form id="form">
-      <div id="fields" style="display:grid;gap:14px">
-        <div class="basket" id="basket">Корзина пуста — выберите позиции в меню или опишите заказ ниже.</div>
-        <label>Имя<input required name="name" autocomplete="name" placeholder="Как к вам обращаться"></label>
-        <label>Телефон<input required name="phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00"></label>
-        <label>Дата праздника<input required name="date" type="date"></label>
-        <label>Получение
-          <select name="how"><option>Доставка</option><option>Самовывоз</option></select>
-        </label>
-        <label>Пожелания<textarea name="note" rows="3" placeholder="Надпись, декор, аллергии"></textarea></label>
-        <button class="btn" type="submit">Отправить заявку</button>
-        <small style="color:var(--muted)">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</small>
-      </div>
-      <div class="ok" id="ok">🎉<b>Заявка принята!</b>Кондитер перезвонит в течение 30 минут.</div>
-    </form>
-  </div>
-</section>
-
-<section class="alt" id="faq">
-  <div class="wrap" style="max-width:820px">
-    <h2>Вопросы</h2>
-    <details><summary>За сколько дней нужно заказывать?</summary><p>Обычные торты — за 24 часа, свадебные и ярусные — за 7 дней. Срочные заказы уточняйте по телефону.</p></details>
-    <details><summary>Можно ли без сахара или без глютена?</summary><p>Да, есть торты на эритрите и безглютеновые бисквиты. Укажите это в пожеланиях.</p></details>
-    <details><summary>Как оплатить?</summary><p>Предоплата 50% картой или по СБП после согласования, остаток — при получении.</p></details>
-    <details><summary>Сколько хранится торт?</summary><p>До 72 часов в холодильнике при +2…+6 °C.</p></details>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <span>© Ваниль &amp; Корица · ул. Примерная, 1 · +7 900 000-00-00</span>
-    <span>Демо-сайт: компания вымышленная, заявки никуда не отправляются</span>
-  </div>
-</footer>
-
-<script>
-  const items = [
-    { id: 1, cat: "cake", t: "Наполеон", d: "Тонкие слоёные коржи и заварной крем на сливках. 1,2&nbsp;кг.", p: 1900, e: "🍰", bg: "#f6e3c9" },
-    { id: 2, cat: "cake", t: "Красный бархат", d: "Влажный какао-бисквит и крем-чиз. 1,5&nbsp;кг.", p: 2400, e: "🎂", bg: "#f4cfc8" },
-    { id: 3, cat: "cake", t: "Медовик", d: "Медовые коржи, сметанный крем, грецкий орех. 1,2&nbsp;кг.", p: 1700, e: "🍯", bg: "#f3dfb3" },
-    { id: 4, cat: "dessert", t: "Эклеры, 6 шт.", d: "Ваниль, шоколад, солёная карамель.", p: 990, e: "🥐", bg: "#efe1d1" },
-    { id: 5, cat: "dessert", t: "Макарон, 12 шт.", d: "Ассорти из шести вкусов.", p: 1080, e: "🍪", bg: "#e8dcef" },
-    { id: 6, cat: "box", t: "Набор «Праздник»", d: "Мини-торт, 6 капкейков и 6 макарон.", p: 2900, e: "🎁", bg: "#dbe8dd" },
-  ];
-  const cart = new Map();
-  const rub = n => n.toLocaleString("ru-RU") + " ₽";
-  const $ = id => document.getElementById(id);
-
-  function render(cat = "all") {
-    $("products").innerHTML = items.filter(i => cat === "all" || i.cat === cat).map(i => `
-      <div class="product">
-        <div class="pic" style="background:${i.bg}">${i.e}</div>
-        <div class="body"><h3>${i.t}</h3><p>${i.d}</p>
-          <div class="row"><span class="price">${rub(i.p)}</span>
-            <button class="add ${cart.has(i.id) ? "in" : ""}" data-id="${i.id}">${cart.has(i.id) ? "В корзине · " + cart.get(i.id) : "В корзину"}</button>
-          </div></div></div>`).join("");
-  }
-  function renderBasket() {
-    if (!cart.size) { $("basket").textContent = "Корзина пуста — выберите позиции в меню или опишите заказ ниже."; return; }
-    let sum = 0;
-    const lines = [...cart].map(([id, n]) => { const i = items.find(x => x.id === id); sum += i.p * n; return `${i.t} × ${n}`; });
-    $("basket").innerHTML = `<b style="color:var(--ink)">В заказе:</b> ${lines.join(", ")}<br><b style="color:var(--ink)">Итого: ${rub(sum)}</b>${sum >= 3000 ? " · доставка бесплатно" : ""}`;
-  }
-  document.addEventListener("click", e => {
-    const tab = e.target.closest(".tab");
-    if (tab) { document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t === tab)); render(tab.dataset.cat); }
-    const add = e.target.closest(".add");
-    if (add) { const id = +add.dataset.id; cart.set(id, (cart.get(id) || 0) + 1);
-               render(document.querySelector(".tab.on").dataset.cat); renderBasket(); }
-  });
-  $("form").addEventListener("submit", e => { e.preventDefault(); $("fields").style.display = "none"; $("ok").style.display = "block"; });
-  const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
-  document.querySelector("input[type=date]").min = tomorrow;
-  render();
-</script>
+</div>
 </body>
 </html>

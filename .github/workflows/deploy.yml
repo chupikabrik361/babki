@@ -6,7 +6,7 @@ name: deploy
 on:
   push:
     branches: [main, claude/project-thread-1yziot]
-    paths: ["booking_bot/**", "deploy/**", "Dockerfile", "requirements.txt", ".github/workflows/deploy.yml"]
+    paths: ["booking_bot/**", "deploy/**", "site/**", "Dockerfile", "requirements.txt", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 concurrency: deploy
@@ -41,6 +41,14 @@ jobs:
             | $SSH 'umask 077 && cat > /root/.babki-demo.env'
           $SSH "ENV_FILE=/root/.babki-demo.env SYNC_CONFIG=1 BRANCH=$BRANCH bash -s -- demo" < deploy/install.sh 2>&1 | tee out.txt
           echo "::notice title=Результат::$(tail -5 out.txt | tr '\n' ' ')"
+
+      - name: Демо-сайт на порту 80
+        run: |
+          SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@$HOST"
+          $SSH "docker rm -f site-demo >/dev/null 2>&1; docker run -d --restart=always --name site-demo -p 80:80 \
+                -v /opt/babki/site:/usr/share/nginx/html:ro nginx:alpine >/dev/null && \
+                sleep 2 && curl -s -o /dev/null -w '%{http_code}' http://localhost/" > code.txt
+          echo "::notice title=Сайт::HTTP $(cat code.txt) на http://$HOST/"
 
       - name: Состояние на сервере
         if: always() && env.HOST != ''

@@ -52,11 +52,43 @@ def test_cancel_only_own_and_frees_slot(tmp_path):
     assert st.busy_on(DAY) == []
 
 
-def test_reminders_once(tmp_path):
+def test_reminders_two_stages(tmp_path):
     st = Storage(str(tmp_path / "b.db"))
     b = st.add(1, "A", "cut", datetime(2026, 12, 15, 10, 0), 60, EARLY)
     st.add(1, "A", "cut", datetime(2026, 12, 20, 10, 0), 60, EARLY)
-    due = st.due_reminders(EARLY, 26)
-    assert [d.id for d in due] == [b.id]
-    st.mark_reminded(b.id)
-    assert st.due_reminders(EARLY, 26) == []
+    stages = [24, 2]
+    # за 25 часов ещё рано
+    assert st.due_reminders(EARLY, stages) == []
+    day_before = datetime(2026, 12, 14, 11, 0)
+    assert [(x.id, s) for x, s in st.due_reminders(day_before, stages)] == [(b.id, 24)]
+    st.mark_reminded(b.id, 24)
+    assert st.due_reminders(day_before, stages) == []
+    two_hours = datetime(2026, 12, 15, 8, 30)
+    assert [(x.id, s) for x, s in st.due_reminders(two_hours, stages)] == [(b.id, 2)]
+    st.mark_reminded(b.id, 2)
+    assert st.due_reminders(two_hours, stages) == []
+
+
+def test_late_booking_gets_single_reminder(tmp_path):
+    st = Storage(str(tmp_path / "b.db"))
+    b = st.add(1, "A", "cut", datetime(2026, 12, 15, 10, 0), 60, EARLY)
+    hour_before = datetime(2026, 12, 15, 9, 0)
+    assert [(x.id, s) for x, s in st.due_reminders(hour_before, [24, 2])] == [(b.id, 2)]
+
+
+def test_reschedule(tmp_path):
+    st = Storage(str(tmp_path / "b.db"))
+    a = st.add(1, "A", "cut", datetime(2026, 12, 15, 10, 0), 60, EARLY)
+    st.add(2, "B", "cut", datetime(2026, 12, 15, 12, 0), 60, EARLY)
+    st.mark_reminded(a.id, 24)
+    # чужую запись перенести нельзя
+    assert st.reschedule(a.id, 2, datetime(2026, 12, 15, 14, 0)) is None
+    # на занятое время нельзя
+    with pytest.raises(SlotTaken):
+        st.reschedule(a.id, 1, datetime(2026, 12, 15, 11, 30))
+    # сдвиг с пересечением со своим же старым временем можно
+    moved = st.reschedule(a.id, 1, datetime(2026, 12, 15, 10, 30))
+    assert moved.start == datetime(2026, 12, 15, 10, 30)
+    # после переноса напоминания начинаются заново
+    day_before = datetime(2026, 12, 14, 11, 0)
+    assert [x.id for x, _ in st.due_reminders(day_before, [24, 2])] == [a.id]

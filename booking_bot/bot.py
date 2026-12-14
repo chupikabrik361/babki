@@ -26,6 +26,8 @@ CFG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 TZ = ZoneInfo(CFG["timezone"])
 SERVICES = {s["id"]: s for s in CFG["services"]}
 ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()}
+_remind = CFG.get("remind_hours_before", [24])
+REMIND_STAGES = sorted(_remind if isinstance(_remind, list) else [_remind], reverse=True)
 WEEKDAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 
 storage = Storage(os.getenv("DB_PATH", "bookings.db"))
@@ -103,9 +105,18 @@ async def choose_service(call: CallbackQuery) -> None:
     await call.message.edit_text("Выберите услугу:", reply_markup=kb(rows + [[("← Меню", "menu")]]))
 
 
+def _mv(parts: list[str], index: int) -> str:
+    """Хвост callback-данных с номером переносимой записи ('' для новой записи)."""
+    return f":{parts[index]}" if len(parts) > index else ""
+
+
 @dp.callback_query(F.data.startswith("svc:"))
 async def choose_day(call: CallbackQuery) -> None:
-    service_id = call.data.split(":")[1]
+    parts = call.data.split(":")
+    await _show_days(call, parts[1], _mv(parts, 2))
+
+
+async def _show_days(call: CallbackQuery, service_id: str, mv: str) -> None:
     service = SERVICES[service_id]
     current = now()
     days = [
@@ -115,9 +126,11 @@ async def choose_day(call: CallbackQuery) -> None:
     if not days:
         await call.message.edit_text("Свободных окон на ближайшие дни нет 😔", reply_markup=kb([[("← Меню", "menu")]]))
         return
-    buttons = [(fmt_day(d), f"day:{service_id}:{d.isoformat()}") for d in days]
+    buttons = [(fmt_day(d), f"day:{service_id}:{d.isoformat()}{mv}") for d in days]
     rows = [buttons[i:i + 3] for i in range(0, len(buttons), 3)]
-    await call.message.edit_text(f"{service['title']}. Выберите день:", reply_markup=kb(rows + [[("← Назад", "book")]]))
+    back = ("← Мои записи", "my") if mv else ("← Назад", "book")
+    title = "Перенос записи" if mv else service["title"]
+    await call.message.edit_text(f"{title}. Выберите день:", reply_markup=kb(rows + [[back]]))
 
 
 def _slots_for(day: date, service: dict, current: datetime) -> list[datetime]:
@@ -129,37 +142,44 @@ def _slots_for(day: date, service: dict, current: datetime) -> list[datetime]:
 
 @dp.callback_query(F.data.startswith("day:"))
 async def choose_time(call: CallbackQuery) -> None:
-    _, service_id, day_iso = call.data.split(":")
+    parts = call.data.split(":")
+    service_id, day_iso, mv = parts[1], parts[2], _mv(parts, 3)
     day = date.fromisoformat(day_iso)
     slots = _slots_for(day, SERVICES[service_id], now())
     if not slots:
         await call.answer("На этот день окна закончились", show_alert=True)
         return
-    buttons = [(f"{s:%H:%M}", f"time:{service_id}:{s:%Y%m%d%H%M}") for s in slots]
+    buttons = [(f"{s:%H:%M}", f"time:{service_id}:{s:%Y%m%d%H%M}{mv}") for s in slots]
     rows = [buttons[i:i + 4] for i in range(0, len(buttons), 4)]
     await call.message.edit_text(f"{fmt_day(day)}. Выберите время:",
-                                 reply_markup=kb(rows + [[("← Другой день", f"svc:{service_id}")]]))
+                                 reply_markup=kb(rows + [[("← Другой день", f"svc:{service_id}{mv}")]]))
 
 
 @dp.callback_query(F.data.startswith("time:"))
 async def confirm(call: CallbackQuery) -> None:
-    _, service_id, stamp = call.data.split(":")
+    parts = call.data.split(":")
+    service_id, stamp, mv = parts[1], parts[2], _mv(parts, 3)
     start = datetime.strptime(stamp, "%Y%m%d%H%M")
     service = SERVICES[service_id]
+    head = "Перенести запись на новое время?" if mv else "Проверьте запись:"
     await call.message.edit_text(
-        f"Проверьте запись:\n{service['title']} — {service['price']} ₽\n{fmt_day(start.date())} в {start:%H:%M}",
-        reply_markup=kb([[("✅ Подтвердить", f"ok:{service_id}:{stamp}")],
-                         [("← Другое время", f"day:{service_id}:{start.date().isoformat()}")]]),
+        f"{head}\n{service['title']} — {service['price']} ₽\n{fmt_day(start.date())} в {start:%H:%M}",
+        reply_markup=kb([[("✅ Подтвердить", f"ok:{service_id}:{stamp}{mv}")],
+                         [("← Другое время", f"day:{service_id}:{start.date().isoformat()}{mv}")]]),
     )
 
 
 @dp.callback_query(F.data.startswith("ok:"))
 async def save(call: CallbackQuery, bot: Bot) -> None:
-    _, service_id, stamp = call.data.split(":")
+    parts = call.data.split(":")
+    service_id, stamp = parts[1], parts[2]
     start = datetime.strptime(stamp, "%Y%m%d%H%M")
     service = SERVICES[service_id]
     if start <= now():
         await call.answer("Это время уже прошло", show_alert=True)
+        return
+    if len(parts) > 3:
+        await _reschedule(call, bot, int(parts[3]), start)
         return
     user = call.from_user
     name = user.full_name + (f" (@{user.username})" if user.username else "")
@@ -175,6 +195,31 @@ async def save(call: CallbackQuery, bot: Bot) -> None:
     await notify_admins(bot, f"🆕 Новая запись #{booking.id}\n{fmt_booking(booking)}\nКлиент: {name}")
 
 
+async def _reschedule(call: CallbackQuery, bot: Bot, booking_id: int, start: datetime) -> None:
+    old = storage.get(booking_id)
+    try:
+        booking = storage.reschedule(booking_id, call.from_user.id, start)
+    except SlotTaken:
+        await call.answer("Это время только что заняли, выберите другое", show_alert=True)
+        return
+    if not booking:
+        await call.answer("Запись не найдена", show_alert=True)
+        return
+    await call.message.edit_text(f"Готово! Запись перенесена:\n{fmt_booking(booking)}",
+                                 reply_markup=kb([[("← Меню", "menu")]]))
+    await notify_admins(bot, f"🔁 Перенос записи #{booking.id}\nБыло: {fmt_booking(old)}\n"
+                             f"Стало: {fmt_booking(booking)}\n{booking.user_name}")
+
+
+@dp.callback_query(F.data.startswith("mv:"))
+async def start_reschedule(call: CallbackQuery) -> None:
+    booking = storage.get(int(call.data.split(":")[1]))
+    if not booking or booking.status != "active" or booking.user_id != call.from_user.id:
+        await call.answer("Запись не найдена", show_alert=True)
+        return
+    await _show_days(call, booking.service_id, f":{booking.id}")
+
+
 @dp.callback_query(F.data == "my")
 async def my_bookings(call: CallbackQuery) -> None:
     bookings = storage.upcoming_for_user(call.from_user.id, now())
@@ -182,7 +227,10 @@ async def my_bookings(call: CallbackQuery) -> None:
         await call.message.edit_text("У вас нет предстоящих записей.",
                                      reply_markup=kb([[("📅 Записаться", "book")], [("← Меню", "menu")]]))
         return
-    rows = [[(f"❌ Отменить: {fmt_booking(b)}", f"cancel:{b.id}")] for b in bookings]
+    rows = []
+    for b in bookings:
+        rows.append([(f"🔁 Перенести: {fmt_booking(b)}", f"mv:{b.id}")])
+        rows.append([(f"❌ Отменить: {fmt_booking(b)}", f"cancel:{b.id}")])
     text = "Ваши записи:\n" + "\n".join(f"• {fmt_booking(b)}" for b in bookings)
     await call.message.edit_text(text, reply_markup=kb(rows + [[("← Меню", "menu")]]))
 
@@ -249,13 +297,14 @@ async def my_id(message: Message) -> None:
 async def reminders_loop(bot: Bot) -> None:
     while True:
         try:
-            for b in storage.due_reminders(now(), CFG["remind_hours_before"]):
+            for b, stage in storage.due_reminders(now(), REMIND_STAGES):
                 try:
                     await bot.send_message(b.user_id, f"⏰ Напоминаем о записи:\n{fmt_booking(b)}\n📍 {CFG['address']}",
-                                           reply_markup=kb([[("❌ Не смогу прийти", f"cancel:{b.id}")]]))
+                                           reply_markup=kb([[("🔁 Перенести", f"mv:{b.id}"),
+                                                             ("❌ Не смогу прийти", f"cancel:{b.id}")]]))
                 except Exception:
                     log.exception("Не удалось отправить напоминание #%s", b.id)
-                storage.mark_reminded(b.id)
+                storage.mark_reminded(b.id, stage)
         except Exception:
             log.exception("Ошибка в цикле напоминаний")
         await asyncio.sleep(60)

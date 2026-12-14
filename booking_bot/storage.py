@@ -73,14 +73,17 @@ class Storage:
         bookings = self._active_between(start - timedelta(days=1), start + timedelta(days=1))
         return [Busy(b.start, b.duration_min) for b in bookings]
 
+    def _check_free(self, start: datetime, duration_min: int, ignore_id: int | None = None) -> None:
+        end = start + timedelta(minutes=duration_min)
+        for b in self._active_between(start - timedelta(days=1), end):
+            if b.id != ignore_id and b.start < end and start < b.end:
+                raise SlotTaken
+
     def add(self, user_id: int, user_name: str, service_id: str, start: datetime,
             duration_min: int, now: datetime) -> Booking:
-        end = start + timedelta(minutes=duration_min)
         self.conn.execute("BEGIN IMMEDIATE")
         try:
-            for b in self._active_between(start - timedelta(days=1), end):
-                if b.start < end and start < b.end:
-                    raise SlotTaken
+            self._check_free(start, duration_min)
             cur = self.conn.execute(
                 "INSERT INTO bookings (user_id, user_name, service_id, start, duration_min, created_at)"
                 " VALUES (?, ?, ?, ?, ?, ?)",
@@ -117,12 +120,44 @@ class Storage:
         booking.status = "cancelled"
         return booking
 
-    def due_reminders(self, now: datetime, hours_before: int) -> list[Booking]:
-        rows = self.conn.execute(
-            "SELECT * FROM bookings WHERE status='active' AND reminded=0 AND start > ? AND start <= ?",
-            (now.isoformat(), (now + timedelta(hours=hours_before)).isoformat()),
-        ).fetchall()
-        return [self._row(r) for r in rows]
+    def reschedule(self, booking_id: int, user_id: int, new_start: datetime) -> Booking | None:
+        """Переносит свою активную запись на новое время. SlotTaken, если время занято."""
+        booking = self.get(booking_id)
+        if not booking or booking.status != "active" or booking.user_id != user_id:
+            return None
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._check_free(new_start, booking.duration_min, ignore_id=booking_id)
+            self.conn.execute("UPDATE bookings SET start=?, reminded=0 WHERE id=?",
+                              (new_start.isoformat(), booking_id))
+            self.conn.execute("COMMIT")
+        except Exception:
+            self.conn.execute("ROLLBACK")
+            raise
+        return self.get(booking_id)
 
-    def mark_reminded(self, booking_id: int) -> None:
-        self.conn.execute("UPDATE bookings SET reminded=1 WHERE id=?", (booking_id,))
+    def due_reminders(self, now: datetime, stages: list[int]) -> list[tuple[Booking, int]]:
+        """Записи, которым пора отправить напоминание, и этап (за сколько часов).
+
+        stages — за сколько часов напоминать, например [24, 2]. В колонке reminded
+        хранится последний отправленный этап (0 — ещё не напоминали). Если сразу
+        подходят несколько этапов (запись сделали за час до визита), шлём одно
+        напоминание — по самому позднему этапу."""
+        if not stages:
+            return []
+        rows = self.conn.execute(
+            "SELECT * FROM bookings WHERE status='active' AND start > ? AND start <= ?",
+            (now.isoformat(), (now + timedelta(hours=max(stages))).isoformat()),
+        ).fetchall()
+        result = []
+        for row in rows:
+            booking = self._row(row)
+            left = booking.start - now
+            stage = min(h for h in stages if left <= timedelta(hours=h))
+            sent = row["reminded"]
+            if sent == 0 or sent > stage:
+                result.append((booking, stage))
+        return result
+
+    def mark_reminded(self, booking_id: int, stage: int) -> None:
+        self.conn.execute("UPDATE bookings SET reminded=? WHERE id=?", (stage, booking_id))

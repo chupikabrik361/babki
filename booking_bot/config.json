@@ -9,7 +9,7 @@
   "work_end": "20:00",
   "slot_step_min": 30,
   "days_ahead": 7,
-  "remind_hours_before": 24,
+  "remind_hours_before": [24, 2],
   "services": [
     {"id": "cut", "title": "Мужская стрижка", "price": 1200, "duration_min": 60},
     {"id": "beard", "title": "Оформление бороды", "price": 800, "duration_min": 30},

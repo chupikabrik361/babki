@@ -13,7 +13,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (CallbackQuery, KeyboardButton, Message, ReplyKeyboardMarkup,
                            ReplyKeyboardRemove)
 
-from .common import ADMIN_IDS, DB_PATH, is_admin, kb, notify_admins, now, section, user_label
+from .common import ADMIN_IDS, DB_PATH, is_admin, kb, notify_admins, now, push_to_sheet, section, user_label
 from .records import Records
 
 CFG = section("shop")
@@ -241,6 +241,9 @@ async def confirm(call: CallbackQuery, state: FSMContext, bot: Bot) -> None:
     buttons = kb([[("✅ Принят", f"sh:st:{order_id}:accepted"), ("👩‍🍳 Готовится", f"sh:st:{order_id}:cooking")],
                   [("🚗 В пути", f"sh:st:{order_id}:on_way"), ("📦 Готов", f"sh:st:{order_id}:ready")],
                   [("🎉 Выполнен", f"sh:st:{order_id}:done"), ("❌ Отменить", f"sh:st:{order_id}:cancelled")]])
+    await push_to_sheet("Заказы", {"№": order_id, "Статус": "новый", "Клиент": user_label(call.from_user),
+                                   "Телефон": order["phone"], "Состав": cart_lines(order["cart"]).replace("• ", ""),
+                                   "Получение": order.get("address") or "самовывоз", "Сумма, ₽": order["total"]})
     await notify_admins(bot, f"🛒 Новый заказ #{order_id}\nОт: {user_label(call.from_user)}\n\n{_order_text(order)}",
                         parse_mode="HTML", reply_markup=buttons)
 
@@ -256,6 +259,7 @@ async def set_status(call: CallbackQuery, bot: Bot) -> None:
         await call.answer("Заказ не найден", show_alert=True)
         return
     records.set_status(rec["id"], status)
+    await push_to_sheet("Заказы", {"№": rec["id"], "Статус": STATUSES[status], "Клиент": rec["user_name"]})
     await call.answer(f"Статус: {STATUSES[status]}")
     try:
         await bot.send_message(rec["user_id"], f"Ваш заказ #{rec['id']}: {STATUSES[status]}")

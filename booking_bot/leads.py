@@ -17,7 +17,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (CallbackQuery, KeyboardButton, Message, ReplyKeyboardMarkup,
                            ReplyKeyboardRemove)
 
-from .common import ADMIN_IDS, DB_PATH, is_admin, kb, notify_admins, now, section, user_label
+from .common import ADMIN_IDS, DB_PATH, is_admin, kb, notify_admins, now, push_to_sheet, section, user_label
 from .records import Records
 
 CFG = section("leads")
@@ -112,6 +112,13 @@ async def _finish(target: Message, state: FSMContext) -> None:
     bot: Bot = target.bot
     text = f"📝 Новая заявка #{record_id}\nОт: {user['name']}\n\n{format_answers(answers)}{price_line}"
     await notify_admins(bot, text)
+    row = {"№": record_id, "Клиент": user["name"]}
+    for q in QUESTIONS:
+        value = answers.get(q["id"], "")
+        row[q.get("label", q["text"])] = "фото в Telegram" if q.get("type") == "photo" and value else value
+    if price:
+        row["Оценка, ₽"] = price
+    await push_to_sheet("Заявки", row)
     for q in QUESTIONS:
         if q.get("type") == "photo" and answers.get(q["id"]):
             for admin in ADMIN_IDS:

@@ -12,7 +12,7 @@ from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from .common import DB_PATH, is_admin, kb, notify_admins, now, section, user_label
+from .common import DB_PATH, is_admin, kb, notify_admins, now, push_to_sheet, section, user_label
 from .slots import free_slots, parse_hhmm, working_days
 from .storage import SlotTaken, Storage
 
@@ -172,6 +172,7 @@ async def save(call: CallbackQuery, bot: Bot) -> None:
         reply_markup=kb([[("← Меню", "menu")]]),
     )
     await notify_admins(bot, f"🆕 Новая запись #{booking.id}\n{fmt_booking(booking)}\nКлиент: {name}")
+    await _sheet(booking, "новая")
 
 
 async def _reschedule(call: CallbackQuery, bot: Bot, booking_id: int, start: datetime) -> None:
@@ -186,8 +187,15 @@ async def _reschedule(call: CallbackQuery, bot: Bot, booking_id: int, start: dat
         return
     await call.message.edit_text(f"Готово! Запись перенесена:\n{fmt_booking(booking)}",
                                  reply_markup=kb([[("← Меню", "menu")]]))
+    await _sheet(booking, "перенесена")
     await notify_admins(bot, f"🔁 Перенос записи #{booking.id}\nБыло: {fmt_booking(old)}\n"
                              f"Стало: {fmt_booking(booking)}\n{booking.user_name}")
+
+
+async def _sheet(b, status: str) -> None:
+    service = SERVICES.get(b.service_id, {"title": b.service_id, "price": ""})
+    await push_to_sheet("Записи", {"№": b.id, "Статус": status, "Визит": f"{b.start:%d.%m.%Y %H:%M}",
+                                   "Услуга": service["title"], "Цена": service.get("price", ""), "Клиент": b.user_name})
 
 
 @router.callback_query(F.data.startswith("mv:"))
@@ -222,6 +230,7 @@ async def cancel(call: CallbackQuery, bot: Bot) -> None:
         return
     await call.answer("Запись отменена")
     await my_bookings(call)
+    await _sheet(booking, "отменена клиентом")
     await notify_admins(bot, f"❌ Клиент отменил запись #{booking.id}\n{fmt_booking(booking)}\n{booking.user_name}")
 
 

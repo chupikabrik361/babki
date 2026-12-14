@@ -67,3 +67,23 @@ async def my_id(message: Message) -> None:
     if ADMIN_IDS and not is_admin(message):
         return
     await message.answer(f"Ваш Telegram ID: {message.from_user.id}")
+
+
+SHEET_WEBHOOK = os.getenv("SHEET_WEBHOOK") or CONFIG.get("sheet_webhook", "")
+
+
+async def push_to_sheet(sheet: str, row: dict) -> None:
+    """Добавляет строку в Google Таблицу клиента через веб-приложение Apps Script
+    (код и инструкция: docs/google-sheets.md). Ошибки не мешают работе бота."""
+    if not SHEET_WEBHOOK:
+        return
+    import aiohttp
+
+    payload = {"sheet": sheet, "row": {"Дата": now().strftime("%d.%m.%Y %H:%M"), **row}}
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
+            async with session.post(SHEET_WEBHOOK, json=payload) as resp:
+                if resp.status >= 400:
+                    log.warning("Google Таблица ответила %s", resp.status)
+    except Exception:
+        log.exception("Не удалось записать в Google Таблицу")

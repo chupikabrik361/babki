@@ -45,10 +45,21 @@ jobs:
       - name: Демо-сайт на порту 80
         run: |
           SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@$HOST"
-          $SSH "docker rm -f site-demo >/dev/null 2>&1; docker run -d --restart=always --name site-demo -p 80:80 \
-                -v /opt/babki/site:/usr/share/nginx/html:ro nginx:alpine >/dev/null && \
-                sleep 2 && curl -s -o /dev/null -w '%{http_code}' http://localhost/" > code.txt
-          echo "::notice title=Сайт::HTTP $(cat code.txt) на http://$HOST/"
+          # Если на сервере уже стоит nginx (так бывает в образах хостинга) — отдаём сайт через него,
+          # иначе поднимаем nginx в контейнере.
+          $SSH 'set -e
+            if systemctl is-active --quiet nginx; then
+              conf=/etc/nginx/sites-available/default
+              sed -i "s#^\(\s*root\s\+\)[^;]*;#\1/opt/babki/site;#" "$conf"
+              nginx -t -q && systemctl reload nginx
+            else
+              docker rm -f site-demo >/dev/null 2>&1 || true
+              docker run -d --restart=always --name site-demo -p 80:80 \
+                -v /opt/babki/site:/usr/share/nginx/html:ro nginx:alpine >/dev/null
+              sleep 2
+            fi
+            curl -s http://localhost/ | grep -o "<title>[^<]*"' > code.txt || true
+          echo "::notice title=Сайт::$(cat code.txt)"
 
       - name: Состояние на сервере
         if: always() && env.HOST != ''

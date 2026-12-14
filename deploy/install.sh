@@ -13,6 +13,7 @@ DATA_DIR="$APP_DIR/clients/$NAME"
 
 if ! command -v docker >/dev/null; then
   echo ">> Ставлю Docker..."
+  export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq && apt-get install -y -qq docker.io git >/dev/null
   systemctl enable --now docker
 fi
@@ -27,7 +28,10 @@ fi
 mkdir -p "$DATA_DIR"
 [ -f "$DATA_DIR/config.json" ] || cp "$APP_DIR/booking_bot/config.json" "$DATA_DIR/config.json"
 
-if [ ! -f "$DATA_DIR/.env" ]; then
+if [ -n "${ENV_FILE:-}" ]; then
+  # Неинтерактивный режим (деплой из GitHub Actions): токен приходит готовым файлом.
+  install -m 600 "$ENV_FILE" "$DATA_DIR/.env" && rm -f "$ENV_FILE"
+elif [ ! -f "$DATA_DIR/.env" ]; then
   # Токен вводится с клавиатуры и не попадает в историю команд.
   read -rsp "Вставь токен бота от @BotFather и нажми Enter: " TOKEN </dev/tty; echo
   read -rp "Telegram ID администраторов через запятую (Enter — пропустить, узнаешь командой /id): " ADMINS </dev/tty

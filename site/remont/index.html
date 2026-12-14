@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прямой угол — ремонт квартир под ключ</title>
+<style>
+  :root { --bg:#111214; --panel:#1b1d21; --line:#2b2e34; --text:#f2f2f0; --muted:#9ea3ab; --y:#ffc629; --y2:#ffb300; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+  .wrap { max-width:1160px; margin:0 auto; padding:0 24px; }
+  h1,h2,h3 { margin:0; letter-spacing:-.02em; line-height:1.1; }
+  h2 { font-size:clamp(30px,4vw,44px); margin-bottom:14px; }
+  .muted { color:var(--muted); }
+  .btn { display:inline-block; background:var(--y); color:#111; font-weight:800; text-decoration:none; padding:16px 28px; border-radius:10px; border:0; font-size:17px; cursor:pointer; }
+  .btn:hover { background:var(--y2); }
+  .btn.line { background:transparent; color:var(--text); border:1.5px solid var(--line); }
+  header { border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(17,18,20,.92); backdrop-filter:blur(8px); z-index:5; }
+  .nav { height:70px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+  .logo { font-weight:900; font-size:21px; display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit; }
+  .logo i { width:26px; height:26px; border-left:5px solid var(--y); border-bottom:5px solid var(--y); display:inline-block; }
+  .logo, .phone { white-space:nowrap; }
+  .phone { color:var(--text); text-decoration:none; font-weight:700; }
+  .phone small { display:block; color:var(--muted); font-weight:400; font-size:12px; }
+  .hero { padding:80px 0 70px; position:relative; overflow:hidden; }
+  .hero::before { content:""; position:absolute; inset:0; background:
+     linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(255,255,255,.04) 0) 0 0/64px 64px,
+     linear-gradient(0deg, transparent 0 calc(100% - 1px), rgba(255,255,255,.04) 0) 0 0/64px 64px; pointer-events:none; }
+  .hero .wrap { position:relative; display:grid; grid-template-columns:1.15fr .85fr; gap:48px; align-items:center; }
+  .tag { display:inline-flex; gap:8px; align-items:center; color:var(--y); font-weight:700; font-size:14px; text-transform:uppercase; letter-spacing:.08em; }
+  .hero h1 { font-size:clamp(40px,5.6vw,68px); margin:18px 0 22px; font-weight:900; }
+  .hero h1 span { color:var(--y); }
+  .hero p { font-size:19px; color:var(--muted); max-width:560px; }
+  .ticks { list-style:none; padding:0; margin:28px 0 34px; display:grid; gap:10px; }
+  .ticks li::before { content:"✓"; color:var(--y); font-weight:900; margin-right:10px; }
+  .calc { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:28px; }
+  .calc h3 { font-size:22px; margin-bottom:6px; }
+  .calc label { display:block; font-size:14px; color:var(--muted); margin:18px 0 8px; }
+  .seg { display:flex; gap:8px; flex-wrap:wrap; }
+  .seg button { flex:1 1 auto; background:#23262b; color:var(--text); border:1px solid var(--line); padding:11px 12px; border-radius:8px; font:inherit; font-size:15px; cursor:pointer; }
+  .seg button.on { background:var(--y); color:#111; border-color:var(--y); font-weight:700; }
+  input[type=range] { width:100%; accent-color:var(--y); }
+  .total { margin:22px 0 18px; padding-top:18px; border-top:1px dashed var(--line); display:flex; justify-content:space-between; align-items:end; }
+  .total b { font-size:32px; color:var(--y); }
+  .calc .btn { width:100%; text-align:center; }
+  section { padding:90px 0; border-top:1px solid var(--line); }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-top:36px; }
+  .stats div { background:var(--bg); padding:28px; }
+  .stats b { font-size:38px; color:var(--y); display:block; font-weight:900; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:40px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:28px; }
+  .card h3 { font-size:21px; margin:6px 0 10px; }
+  .card .price { color:var(--y); font-weight:800; font-size:20px; margin-top:16px; }
+  .card ul { padding-left:18px; color:var(--muted); margin:10px 0 0; }
+  .card.hot { border-color:var(--y); position:relative; }
+  .card.hot::before { content:"Чаще всего выбирают"; position:absolute; top:-12px; left:24px; background:var(--y); color:#111; font-size:12px; font-weight:800; padding:4px 10px; border-radius:6px; }
+  .steps { display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-top:40px; counter-reset:s; }
+  .steps div { counter-increment:s; border-top:3px solid var(--y); padding-top:16px; }
+  .steps div::before { content:"0" counter(s); color:var(--y); font-weight:900; font-size:14px; }
+  .steps h3 { font-size:18px; margin:6px 0; }
+  .steps p { margin:0; color:var(--muted); font-size:15px; }
+  .cta { background:var(--y); color:#111; border-radius:18px; padding:48px; display:grid; grid-template-columns:1.2fr 1fr; gap:36px; align-items:center; }
+  .cta h2 { color:#111; }
+  .cta form { display:grid; gap:12px; }
+  .cta input { font:inherit; padding:15px 16px; border-radius:10px; border:0; }
+  .cta .btn { background:#111; color:var(--y); }
+  .ok { display:none; font-weight:800; font-size:20px; }
+  footer { padding:36px 0; color:var(--muted); font-size:14px; border-top:1px solid var(--line); }
+  footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  @media (max-width:900px) {
+    .hero .wrap, .cta { grid-template-columns:1fr; }
+    .grid { grid-template-columns:1fr; }
+    .stats { grid-template-columns:1fr 1fr; }
+    .steps { grid-template-columns:1fr 1fr; }
+    .phone small { display:none; }
+    section { padding:64px 0; }
+    .hero { padding:48px 0; }
+    .cta { padding:30px 22px; }
+  }
+  @media (max-width:520px) { .nav .btn { display:none; } .acts .btn { flex:1 1 100%; text-align:center; } .steps { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="logo" href="#"><i></i>Прямой угол</a>
+  <a class="phone" href="#cta">+7 900 000-00-00<small>ежедневно 9:00–21:00</small></a>
+  <a class="btn" href="#cta">Вызвать замерщика</a>
+</div></header>
+
+<section class="hero" style="border-top:0">
+  <div class="wrap">
+    <div>
+      <span class="tag">● Ремонт квартир под ключ</span>
+      <h1>Ремонт по смете, которая <span>не вырастет</span></h1>
+      <p>Фиксируем цену в договоре до начала работ. Если потратим больше — разница за наш счёт.</p>
+      <ul class="ticks">
+        <li>Гарантия 3 года на все работы</li>
+        <li>Фотоотчёт в Telegram каждый день</li>
+        <li>Оплата этапами — только за выполненное</li>
+      </ul>
+      <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#cta">Бесплатный замер</a>
+      <a class="btn line" href="#prices">Цены</a></div>
+    </div>
+    <div class="calc">
+      <h3>Калькулятор ремонта</h3>
+      <div class="muted" style="font-size:15px">Предварительная стоимость за 30 секунд</div>
+      <label>Тип ремонта</label>
+      <div class="seg" data-k="type">
+        <button data-v="4500">Косметический</button><button class="on" data-v="9500">Капитальный</button><button data-v="16000">Дизайнерский</button>
+      </div>
+      <label>Жильё</label>
+      <div class="seg" data-k="home"><button class="on" data-v="1">Новостройка</button><button data-v="1.15">Вторичка</button></div>
+      <label>Площадь: <b id="areaV">54</b> м²</label>
+      <input id="area" type="range" min="20" max="160" value="54">
+      <div class="total"><span class="muted">Ориентировочно</span><b id="sum">0 ₽</b></div>
+      <a class="btn" href="#cta">Получить точную смету</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>12 лет делаем ремонт в Москве и области</h2>
+    <p class="muted">Свои бригады, без субподрядчиков. Прораб на объекте каждый день.</p>
+    <div class="stats">
+      <div><b>640+</b><span class="muted">сданных квартир</span></div>
+      <div><b>3 года</b><span class="muted">гарантия</span></div>
+      <div><b>0 ₽</b><span class="muted">замер и смета</span></div>
+      <div><b>±0%</b><span class="muted">к цене в договоре</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="prices">
+  <div class="wrap">
+    <h2>Тарифы</h2>
+    <p class="muted">Цена за м² пола: работы и черновые материалы. Чистовые материалы — по вашему выбору.</p>
+    <div class="grid">
+      <div class="card"><span class="muted">Освежить</span><h3>Косметический</h3>
+        <ul><li>Покраска и обои</li><li>Замена напольного покрытия</li><li>Замена розеток и выключателей</li></ul>
+        <div class="price">от 4 500 ₽/м²</div></div>
+      <div class="card hot"><span class="muted">Полностью</span><h3>Капитальный</h3>
+        <ul><li>Электрика и сантехника с нуля</li><li>Выравнивание стен и пола</li><li>Плитка, двери, потолки</li></ul>
+        <div class="price">от 9 500 ₽/м²</div></div>
+      <div class="card"><span class="muted">Как в журнале</span><h3>Дизайнерский</h3>
+        <ul><li>Дизайн-проект в подарок</li><li>Сложные потолки и подсветка</li><li>Авторский надзор</li></ul>
+        <div class="price">от 16 000 ₽/м²</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Как работаем</h2>
+    <div class="steps">
+      <div><h3>Замер</h3><p>Приедем в удобное время, бесплатно.</p></div>
+      <div><h3>Смета</h3><p>Подробная, по каждой позиции, за 2 дня.</p></div>
+      <div><h3>Договор</h3><p>Фиксируем цену, сроки и штрафы за просрочку.</p></div>
+      <div><h3>Ремонт</h3><p>Фото каждый день, оплата по этапам.</p></div>
+      <div><h3>Сдача</h3><p>Клининг и гарантийный талон.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="cta">
+  <div class="wrap">
+    <div class="cta">
+      <div><h2>Бесплатный замер и смета за 2 дня</h2><p>Оставьте телефон — прораб перезвонит в течение 15 минут и согласует время.</p></div>
+      <form id="f"><input required placeholder="Имя"><input required type="tel" placeholder="+7 900 000-00-00">
+        <button class="btn">Вызвать замерщика</button><div class="ok" id="ok">Готово! Перезвоним в течение 15 минут.</div></form>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap"><span>© Прямой угол · ремонт квартир</span><span>Демо-сайт: компания вымышленная, заявки никуда не отправляются</span></div></footer>
+
+<script>
+  const st = { type: 9500, home: 1 };
+  const area = document.getElementById("area");
+  function calc() {
+    document.getElementById("areaV").textContent = area.value;
+    const s = Math.round(st.type * st.home * area.value / 1000) * 1000;
+    document.getElementById("sum").textContent = s.toLocaleString("ru-RU") + " ₽";
+  }
+  document.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    st[seg.dataset.k] = +b.dataset.v; calc();
+  }));
+  area.addEventListener("input", calc); calc();
+  document.getElementById("f").addEventListener("submit", e => { e.preventDefault();
+    e.target.querySelectorAll("input,button").forEach(x => x.style.display = "none"); document.getElementById("ok").style.display = "block"; });
+</script>
+</body>
+</html>

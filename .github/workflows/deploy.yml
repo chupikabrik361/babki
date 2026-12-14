@@ -1,0 +1,71 @@
+# Деплой демо-бота на сервер. Секреты задаёт владелец репозитория:
+#   SERVER_HOST, SERVER_PASSWORD (пароль root), BOT_TOKEN, ADMIN_IDS (необязательно).
+# Claude их не видит: он только пушит код, а этот workflow сам заходит на сервер.
+name: deploy
+
+on:
+  push:
+    branches: [main, claude/project-thread-1yziot]
+    paths: ["booking_bot/**", "deploy/**", "site/**", "Dockerfile", "requirements.txt", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOST: ${{ secrets.SERVER_HOST }}
+      SSHPASS: ${{ secrets.SERVER_PASSWORD }}
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Проверить секреты
+        run: |
+          missing=""
+          for v in HOST SSHPASS BOT_TOKEN; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ -n "$missing" ]; then
+            echo "::error title=Нет секретов::Не заданы:$missing (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+
+      - name: Установить и запустить бота
+        run: |
+          sudo apt-get install -y -qq sshpass >/dev/null
+          SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@$HOST"
+          printf 'BOT_TOKEN=%s\nADMIN_IDS=%s\n' "$BOT_TOKEN" "$ADMIN_IDS" \
+            | $SSH 'umask 077 && cat > /root/.babki-demo.env'
+          $SSH "ENV_FILE=/root/.babki-demo.env SYNC_CONFIG=1 BRANCH=$BRANCH bash -s -- demo" < deploy/install.sh 2>&1 | tee out.txt
+          echo "::notice title=Результат::$(tail -5 out.txt | tr '\n' ' ')"
+
+      - name: Демо-сайт на порту 80
+        run: |
+          SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@$HOST"
+          # Если на сервере уже стоит nginx (так бывает в образах хостинга) — отдаём сайт через него,
+          # иначе поднимаем nginx в контейнере.
+          $SSH 'set -e
+            if systemctl is-active --quiet nginx; then
+              conf=/etc/nginx/sites-available/default
+              sed -i "s#^\(\s*root\s\+\)[^;]*;#\1/opt/babki/site;#" "$conf"
+              nginx -t -q && systemctl reload nginx
+            else
+              docker rm -f site-demo >/dev/null 2>&1 || true
+              docker run -d --restart=always --name site-demo -p 80:80 \
+                -v /opt/babki/site:/usr/share/nginx/html:ro nginx:alpine >/dev/null
+              sleep 2
+            fi
+            curl -s http://localhost/ | grep -o "<title>[^<]*"' > code.txt || true
+          echo "::notice title=Сайт::$(cat code.txt)"
+
+      - name: Состояние на сервере
+        if: always() && env.HOST != ''
+        run: |
+          SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@$HOST"
+          status=$($SSH "docker ps -a --filter name=bot-demo --format '{{.Status}}'" 2>&1 || true)
+          logs=$($SSH "docker logs --tail 15 bot-demo 2>&1" 2>&1 | sed 's/[0-9]\{8,\}:[A-Za-z0-9_-]\{30,\}/***/g' | tr '\n' '|' || true)
+          echo "::notice title=Контейнер::$status"
+          echo "::notice title=Логи::$logs"

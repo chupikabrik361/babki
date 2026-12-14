@@ -25,7 +25,7 @@ CONFIG_PATH = Path(os.getenv("CONFIG_PATH", Path(__file__).with_name("config.jso
 CFG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 TZ = ZoneInfo(CFG["timezone"])
 SERVICES = {s["id"]: s for s in CFG["services"]}
-ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()}
+ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()} | set(CFG.get("admin_ids", []))
 _remind = CFG.get("remind_hours_before", [24])
 REMIND_STAGES = sorted(_remind if isinstance(_remind, list) else [_remind], reverse=True)
 WEEKDAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
@@ -288,7 +288,10 @@ async def admin_cancel(message: Message, bot: Bot) -> None:
 
 @dp.message(Command("id"))
 async def my_id(message: Message) -> None:
-    """Помогает владельцу узнать свой ID для ADMIN_IDS."""
+    """Помогает владельцу узнать свой ID для admin_ids. Пока админ не задан, отвечает всем
+    (так владелец узнаёт свой ID при первой настройке); потом — только админам."""
+    if ADMIN_IDS and not is_admin(message):
+        return
     await message.answer(f"Ваш Telegram ID: {message.from_user.id}")
 
 

@@ -26,7 +26,10 @@ else
 fi
 
 mkdir -p "$DATA_DIR"
-[ -f "$DATA_DIR/config.json" ] || cp "$APP_DIR/booking_bot/config.json" "$DATA_DIR/config.json"
+# SYNC_CONFIG=1 — настройки ведутся в репозитории и перезаписываются при каждом деплое (демо).
+if [ "${SYNC_CONFIG:-0}" = 1 ] || [ ! -f "$DATA_DIR/config.json" ]; then
+  cp "$APP_DIR/booking_bot/config.json" "$DATA_DIR/config.json"
+fi
 
 if [ -n "${ENV_FILE:-}" ]; then
   # Неинтерактивный режим (деплой из GitHub Actions): токен приходит готовым файлом.

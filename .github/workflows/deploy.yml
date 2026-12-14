@@ -39,7 +39,7 @@ jobs:
           SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@$HOST"
           printf 'BOT_TOKEN=%s\nADMIN_IDS=%s\n' "$BOT_TOKEN" "$ADMIN_IDS" \
             | $SSH 'umask 077 && cat > /root/.babki-demo.env'
-          $SSH "ENV_FILE=/root/.babki-demo.env BRANCH=$BRANCH bash -s -- demo" < deploy/install.sh 2>&1 | tee out.txt
+          $SSH "ENV_FILE=/root/.babki-demo.env SYNC_CONFIG=1 BRANCH=$BRANCH bash -s -- demo" < deploy/install.sh 2>&1 | tee out.txt
           echo "::notice title=Результат::$(tail -5 out.txt | tr '\n' ' ')"
 
       - name: Состояние на сервере

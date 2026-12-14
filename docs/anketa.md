@@ -34,6 +34,6 @@
 | 8 | `timezone` (например, `Asia/Yekaterinburg`) |
 | 9 | `faq` |
 | 10 | переменная `BOT_TOKEN` |
-| 11 | переменная `ADMIN_IDS` |
+| 11 | `admin_ids` (или переменная `ADMIN_IDS`) |
 
 Можно просто прислать анкету Claude в проекте, и он сам соберёт `config.json`.

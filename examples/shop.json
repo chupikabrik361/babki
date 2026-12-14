@@ -1,0 +1,82 @@
+{
+  "type": "shop",
+  "admin_ids": [],
+  "timezone": "Europe/Moscow",
+  "title": "Кондитерская «Демо»",
+  "intro": "Торты и десерты на заказ. Доставка по городу или самовывоз.",
+  "min_order": 800,
+  "delivery": {
+    "enabled": true,
+    "price": 300,
+    "free_from": 3000
+  },
+  "pickup_address": "ул. Примерная, 1, с 9:00 до 21:00",
+  "categories": [
+    {
+      "id": "cakes",
+      "title": "🎂 Торты",
+      "items": [
+        {
+          "id": "napoleon",
+          "title": "Наполеон",
+          "price": 1900,
+          "desc": "1,2 кг, классический заварной крем"
+        },
+        {
+          "id": "medovik",
+          "title": "Медовик",
+          "price": 1700,
+          "desc": "1,2 кг, сметанный крем"
+        },
+        {
+          "id": "redvelvet",
+          "title": "Красный бархат",
+          "price": 2400,
+          "desc": "1,5 кг, крем-чиз"
+        }
+      ]
+    },
+    {
+      "id": "desserts",
+      "title": "🧁 Десерты",
+      "items": [
+        {
+          "id": "eclair",
+          "title": "Эклер",
+          "price": 190,
+          "desc": "Ванильный или шоколадный"
+        },
+        {
+          "id": "macaron",
+          "title": "Макарон, 6 шт.",
+          "price": 540,
+          "desc": "Ассорти вкусов"
+        },
+        {
+          "id": "cheesecake",
+          "title": "Чизкейк, кусочек",
+          "price": 320,
+          "desc": "Нью-Йорк"
+        }
+      ]
+    },
+    {
+      "id": "drinks",
+      "title": "☕ Напитки",
+      "items": [
+        {
+          "id": "latte",
+          "title": "Латте",
+          "price": 220,
+          "desc": "300 мл"
+        },
+        {
+          "id": "lemonade",
+          "title": "Лимонад",
+          "price": 250,
+          "desc": "Домашний, 400 мл"
+        }
+      ]
+    }
+  ]
+}

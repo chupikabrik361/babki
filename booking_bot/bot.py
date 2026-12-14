@@ -1,48 +1,31 @@
-"""Telegram-бот онлайн-записи. Всё, что отличается у разных клиентов, лежит в config.json.
+"""Бот онлайн-записи. Всё, что отличается у разных клиентов, лежит в config.json.
 
-Запуск: BOT_TOKEN=... ADMIN_IDS=123,456 python -m booking_bot.bot
+Запуск: BOT_TOKEN=... python -m booking_bot
 """
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
-import os
 from datetime import date, datetime
-from pathlib import Path
-from zoneinfo import ZoneInfo
 
-from aiogram import Bot, Dispatcher, F
-from aiogram.filters import Command, CommandStart
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram import Bot, F, Router
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, Message
 
+from .common import DB_PATH, is_admin, kb, notify_admins, now, section, user_label
 from .slots import free_slots, parse_hhmm, working_days
 from .storage import SlotTaken, Storage
 
 log = logging.getLogger("booking_bot")
 
-CONFIG_PATH = Path(os.getenv("CONFIG_PATH", Path(__file__).with_name("config.json")))
-CFG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-TZ = ZoneInfo(CFG["timezone"])
+CFG = section("booking")
 SERVICES = {s["id"]: s for s in CFG["services"]}
-ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()} | set(CFG.get("admin_ids", []))
 _remind = CFG.get("remind_hours_before", [24])
 REMIND_STAGES = sorted(_remind if isinstance(_remind, list) else [_remind], reverse=True)
 WEEKDAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 
-storage = Storage(os.getenv("DB_PATH", "bookings.db"))
-dp = Dispatcher()
-
-
-def now() -> datetime:
-    """Текущее время в часовом поясе бизнеса, без tzinfo (так хранится в базе)."""
-    return datetime.now(TZ).replace(tzinfo=None)
-
-
-def kb(rows: list[list[tuple[str, str]]]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=t, callback_data=d) for t, d in row] for row in rows]
-    )
+storage = Storage(DB_PATH)
+router = Router(name="booking")
 
 
 def fmt_day(d: date) -> str:
@@ -61,45 +44,41 @@ MAIN_MENU = kb([
 ])
 
 
-async def notify_admins(bot: Bot, text: str) -> None:
-    for admin_id in ADMIN_IDS:
-        try:
-            await bot.send_message(admin_id, text)
-        except Exception:  # админ мог не запустить бота
-            log.exception("Не удалось уведомить админа %s", admin_id)
-
-
 # ---------- Клиентская часть ----------
 
-@dp.message(CommandStart())
+def start_text() -> str:
+    return f"Здравствуйте! Это {CFG['business_name']}.\n{CFG['about']}"
+
+
 async def start(message: Message) -> None:
-    await message.answer(f"Здравствуйте! Это {CFG['business_name']}.\n{CFG['about']}", reply_markup=MAIN_MENU)
+    """Стартовый экран бота записи (в обычном режиме — ответ на /start)."""
+    await message.answer(start_text(), reply_markup=MAIN_MENU)
 
 
-@dp.callback_query(F.data == "menu")
+@router.callback_query(F.data == "menu")
 async def menu(call: CallbackQuery) -> None:
     await call.message.edit_text("Чем помочь?", reply_markup=MAIN_MENU)
 
 
-@dp.callback_query(F.data == "prices")
+@router.callback_query(F.data == "prices")
 async def prices(call: CallbackQuery) -> None:
     lines = [f"• {s['title']} — {s['price']} ₽ ({s['duration_min']} мин)" for s in CFG["services"]]
     await call.message.edit_text("Услуги и цены:\n" + "\n".join(lines),
                                  reply_markup=kb([[("📅 Записаться", "book")], [("← Меню", "menu")]]))
 
 
-@dp.callback_query(F.data == "faq")
+@router.callback_query(F.data == "faq")
 async def faq(call: CallbackQuery) -> None:
     text = "\n\n".join(f"<b>{item['q']}</b>\n{item['a']}" for item in CFG["faq"])
     await call.message.edit_text(text, parse_mode="HTML", reply_markup=kb([[("← Меню", "menu")]]))
 
 
-@dp.callback_query(F.data == "contacts")
+@router.callback_query(F.data == "contacts")
 async def contacts(call: CallbackQuery) -> None:
     await call.message.edit_text(f"📍 {CFG['address']}\n📞 {CFG['phone']}", reply_markup=kb([[("← Меню", "menu")]]))
 
 
-@dp.callback_query(F.data == "book")
+@router.callback_query(F.data == "book")
 async def choose_service(call: CallbackQuery) -> None:
     rows = [[(f"{s['title']} · {s['price']} ₽", f"svc:{s['id']}")] for s in CFG["services"]]
     await call.message.edit_text("Выберите услугу:", reply_markup=kb(rows + [[("← Меню", "menu")]]))
@@ -110,7 +89,7 @@ def _mv(parts: list[str], index: int) -> str:
     return f":{parts[index]}" if len(parts) > index else ""
 
 
-@dp.callback_query(F.data.startswith("svc:"))
+@router.callback_query(F.data.startswith("svc:"))
 async def choose_day(call: CallbackQuery) -> None:
     parts = call.data.split(":")
     await _show_days(call, parts[1], _mv(parts, 2))
@@ -140,7 +119,7 @@ def _slots_for(day: date, service: dict, current: datetime) -> list[datetime]:
     )
 
 
-@dp.callback_query(F.data.startswith("day:"))
+@router.callback_query(F.data.startswith("day:"))
 async def choose_time(call: CallbackQuery) -> None:
     parts = call.data.split(":")
     service_id, day_iso, mv = parts[1], parts[2], _mv(parts, 3)
@@ -155,7 +134,7 @@ async def choose_time(call: CallbackQuery) -> None:
                                  reply_markup=kb(rows + [[("← Другой день", f"svc:{service_id}{mv}")]]))
 
 
-@dp.callback_query(F.data.startswith("time:"))
+@router.callback_query(F.data.startswith("time:"))
 async def confirm(call: CallbackQuery) -> None:
     parts = call.data.split(":")
     service_id, stamp, mv = parts[1], parts[2], _mv(parts, 3)
@@ -169,7 +148,7 @@ async def confirm(call: CallbackQuery) -> None:
     )
 
 
-@dp.callback_query(F.data.startswith("ok:"))
+@router.callback_query(F.data.startswith("ok:"))
 async def save(call: CallbackQuery, bot: Bot) -> None:
     parts = call.data.split(":")
     service_id, stamp = parts[1], parts[2]
@@ -182,7 +161,7 @@ async def save(call: CallbackQuery, bot: Bot) -> None:
         await _reschedule(call, bot, int(parts[3]), start)
         return
     user = call.from_user
-    name = user.full_name + (f" (@{user.username})" if user.username else "")
+    name = user_label(user)
     try:
         booking = storage.add(user.id, name, service_id, start, service["duration_min"], now())
     except SlotTaken:
@@ -211,7 +190,7 @@ async def _reschedule(call: CallbackQuery, bot: Bot, booking_id: int, start: dat
                              f"Стало: {fmt_booking(booking)}\n{booking.user_name}")
 
 
-@dp.callback_query(F.data.startswith("mv:"))
+@router.callback_query(F.data.startswith("mv:"))
 async def start_reschedule(call: CallbackQuery) -> None:
     booking = storage.get(int(call.data.split(":")[1]))
     if not booking or booking.status != "active" or booking.user_id != call.from_user.id:
@@ -220,7 +199,7 @@ async def start_reschedule(call: CallbackQuery) -> None:
     await _show_days(call, booking.service_id, f":{booking.id}")
 
 
-@dp.callback_query(F.data == "my")
+@router.callback_query(F.data == "my")
 async def my_bookings(call: CallbackQuery) -> None:
     bookings = storage.upcoming_for_user(call.from_user.id, now())
     if not bookings:
@@ -235,7 +214,7 @@ async def my_bookings(call: CallbackQuery) -> None:
     await call.message.edit_text(text, reply_markup=kb(rows + [[("← Меню", "menu")]]))
 
 
-@dp.callback_query(F.data.startswith("cancel:"))
+@router.callback_query(F.data.startswith("cancel:"))
 async def cancel(call: CallbackQuery, bot: Bot) -> None:
     booking = storage.cancel(int(call.data.split(":")[1]), user_id=call.from_user.id)
     if not booking:
@@ -248,11 +227,7 @@ async def cancel(call: CallbackQuery, bot: Bot) -> None:
 
 # ---------- Владелец бизнеса ----------
 
-def is_admin(message: Message) -> bool:
-    return message.from_user is not None and message.from_user.id in ADMIN_IDS
-
-
-@dp.message(Command("today", "week"))
+@router.message(Command("today", "week"))
 async def schedule(message: Message) -> None:
     if not is_admin(message):
         return
@@ -266,7 +241,7 @@ async def schedule(message: Message) -> None:
     await message.answer("\n".join(f"#{b.id} {fmt_booking(b)} — {b.user_name}" for b in bookings))
 
 
-@dp.message(Command("cancel"))
+@router.message(Command("cancel"))
 async def admin_cancel(message: Message, bot: Bot) -> None:
     if not is_admin(message):
         return
@@ -286,15 +261,6 @@ async def admin_cancel(message: Message, bot: Bot) -> None:
         log.exception("Не удалось уведомить клиента")
 
 
-@dp.message(Command("id"))
-async def my_id(message: Message) -> None:
-    """Помогает владельцу узнать свой ID для admin_ids. Пока админ не задан, отвечает всем
-    (так владелец узнаёт свой ID при первой настройке); потом — только админам."""
-    if ADMIN_IDS and not is_admin(message):
-        return
-    await message.answer(f"Ваш Telegram ID: {message.from_user.id}")
-
-
 # ---------- Напоминания ----------
 
 async def reminders_loop(bot: Bot) -> None:
@@ -311,14 +277,3 @@ async def reminders_loop(bot: Bot) -> None:
         except Exception:
             log.exception("Ошибка в цикле напоминаний")
         await asyncio.sleep(60)
-
-
-async def main() -> None:
-    logging.basicConfig(level=logging.INFO)
-    bot = Bot(os.environ["BOT_TOKEN"])
-    asyncio.create_task(reminders_loop(bot))
-    await dp.start_polling(bot)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
